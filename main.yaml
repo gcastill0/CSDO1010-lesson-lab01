@@ -1,0 +1,21 @@
+- name: Configure servers based on PHP version
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Check installed PHP version
+      ansible.builtin.command: php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;'
+      register: php_version_output
+      changed_when: false
+      failed_when: false # Prevents failure if PHP isn't installed at all
+
+    - name: Apply configuration for PHP 8.2
+      ansible.builtin.copy:
+        src: php82.ini
+        dest: /etc/php/8.2/fpm/php.ini
+      when: php_version_output.stdout == "8.2"
+
+    - name: Apply configuration for PHP 8.3 or newer
+      ansible.builtin.copy:
+        src: php83.ini
+        dest: /etc/php/8.3/fpm/php.ini
+      when: php_version_output.stdout is version('8.3', '>=')
